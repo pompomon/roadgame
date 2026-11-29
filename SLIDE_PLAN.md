@@ -1,16 +1,16 @@
 # Slides: Straights That Seem to Turn (SL)
 
-- **Status:** draft, 2026-11-21, for the owner's review. Nine passes of an internal review by another model family, and a check between them, found 30 problems. This draft fixes them all.
-- **Scope:** a straight may *slide*: two of its tiles become corners, so the road steps one tile to the side and then runs on. The car drives straight on, and the road carries it across (§5.3). Each area has its own chance (Q5). A slide steps towards the next turn's side (*forward*) or away from it (*backward*), half each (Q2). There is no junction and no choice, and the pattern is unchanged. §10 ranks three other tricks, the user's fallback: two of them, the mirage exit and the lure car, fool more players than a slide.
+- **Status:** draft, 2026-11-21, for the owner's review. Nine passes of an internal review by another model family, and a check between them, found 30 problems. This draft fixes them all. On 2026-11-28 the owner answered Q1 and Q9: slides, and with them the warp, the mirage exit and the lure car, which the owner calls the decoy car, with every other default kept. TRICKS_PLAN.md (2026-11-29) plans those three as PRs 4–8, and this plan's Δ TRICKS notes point to it.
+- **Scope:** a straight may *slide*: two of its tiles become corners, so the road steps one tile to the side and then runs on. The car drives straight on, and the road carries it across (§5.3). Each area has its own chance (Q5). A slide steps towards the next turn's side (*forward*) or away from it (*backward*), half each (Q2). There is no junction and no choice, and the pattern is unchanged. §10 ranks three other tricks, the user's fallback: two of them, the mirage exit and the lure car, fool more players than a slide. The owner chose both, and the warp (§5.12), and TRICKS_PLAN.md plans them.
 - **Verified with:** Python 3.12.3 models of `RoadGenerator`'s geometry, of the carry against `RoadGeometry`'s capsules, and of the car's progress (§6.5), and §5.3's proof. Godot wasn't at hand, so `sl/prototype` checks them with Godot 4.7.2, GUT 9.7.1 and the CI scripts before PR 1 (§4.1).
 - **Precedence (Δ):** where this plan marks Δ, it replaces:
   - the path's −x/−y invariant (road_generator.gd:9–14);
   - docs/ROADGEN.md R5's proof that every junction keeps its wrong exits (docs/ROADGEN.md:20 and §5.3);
   - the list of streams in IP §5.3 and D8, which gains `slide`.
 
-  Elsewhere IP, plan.md and the docs hold.
-- **Reference code:** `main` at e73f96d (2026-11-21, #123). Every line cited is at that commit, and e93f12b (#124, PF's plan) changes no code.
-- **Prerequisites:** none. SP is done (docs/SPEEDUP.md), and M7 can come before or after. PF's PR 3 (PERF_PLAN.md §5.3) also changes `world/prop_scatter.gd`: freed rows hide 2 a frame, up to `_hide_below`, and each row stores its anchor. Whichever of it and SL's PR 2 lands second merges the other, so that `_hide_below` is `lowest_row()`, a screen row, and the anchor is stored once.
+  TRICKS_PLAN.md, the plan's second part, replaces this plan where it marks Δ SLIDE, and this plan marks those places Δ TRICKS. Elsewhere IP, plan.md and the docs hold.
+- **Reference code:** `main` at e73f96d (2026-11-21, #123). Every line cited is at that commit, and e93f12b (#124, PF's plan) changes no code. PF's PRs (#126–#130, `main` at 27437ae) change no file in `road/`, `car/` or `areas/`. They add lines to `config/tuning.gd`, `ui/main.gd` and `world/prop_scatter.gd`, so the lines cited there are 2–23 lower at 27437ae, and they change `prop_scatter.gd` (Prerequisites).
+- **Prerequisites:** none. SP and PF are done (docs/SPEEDUP.md, docs/PERF.md), and M7 can come before or after. PF's PR 3 (#128, docs/PERF.md §5.3) changed `world/prop_scatter.gd`: freed rows hide 2 a frame, up to `_hide_below`, and each row keeps its anchor. SL's PR 2 builds on it: `_hide_below` becomes `lowest_row()`, a screen row, and the anchor comes from the row's first path tile (§5.7.4).
 - **IDs:** findings X#, and this plan's E#, P#, Q# and N#. Branches are `sl/…`, and commits are `<area>: <what> (SL PR <k>)`.
 
 ## 1. Goal and exit criteria
@@ -29,7 +29,7 @@ Map, N up and W left:                  On screen, N is up-right and W up-left:
    C1 is the lower corner (path index k), C2 the upper one (k + 1); the straight runs on from C2.
 ```
 
-**The honest limit.** A slide fools no player who takes the turn that leads up the screen (X1), nor one who counts only the turns taken at junctions. It confuses players who read bends. Its chance to trick is low to medium (§10), and §10's mirage exit is the trick for the rest.
+**The honest limit.** A slide fools no player who takes the turn that leads up the screen (X1), nor one who counts only the turns taken at junctions. It confuses players who read bends. Its chance to trick is low to medium (§10), and the mirage is the trick for the rest (Δ TRICKS §5.3).
 
 | E# | Criterion | Checked by |
 |---|---|---|
@@ -41,8 +41,8 @@ Map, N up and W left:                  On screen, N is up-right and W up-left:
 | E6 | **SP's E1 holds** (docs/SPEEDUP.md:9).<br>• Seeds 0–9 arrive within `MOST_SECONDS`, 300 s.<br>• Pier seed 4993 and home seed 352 arrive within `SLOWEST_SECONDS`, 310 s.<br>This holds with PR 3's chances. P1 measures the time that slides save. | `test_drive_to_the_end.gd`; P1 |
 | E7 | **Rows.** No prop stands on a slide's road. Each screen row gets its props once, from the first path tile on it, spread across the view from every path tile on the `PROP_AHEAD` rows below it. The buffer keeps `BUFFER_REFILL_AT` to `BUFFER_AHEAD` screen rows ahead of the highest row the car has reached and `BUFFER_BEHIND` below it, and the props' guard counts screen rows (PR 2, §5.7). With PR 3's chances, nothing comes or goes in view. | `test_road_buffer.gd`, `test_prop_scatter.gd`, `test_prop_layout.gd`, `test_camera_rig.gd`; `test_props_in_view.gd` in PR 3; P6 |
 | E8 | **The look.** Movie Maker frames at 2, 4 and 7 tiles/s, for each of the four kinds, in each area that slides. The road must read as a bend and a bend back, the car must stay on its lane, and each area's corner art must join its straights. The Fold4 checks follow (§6.4). | P3; the owner |
-| E9 | **Docs and CI.** The docs change as §5.11 says, and docs/SLIDE.md replaces this plan. Every check passes, and `git status --porcelain` prints nothing. | CI; PR 3 |
-| E10 | **The digests change only in PR 3**, when the chances turn on. Every area's chance is 0 in PRs 1 and 2, so `PATH_DIGEST` and `ROAD_DIGEST` (`test_road_generator_determinism.gd:11–12`) hold there. | GUT |
+| E9 | **Docs and CI.** The docs change as §5.11 says, and docs/SLIDE.md replaces this plan. Every check passes, and `git status --porcelain` prints nothing. | CI; PR 8 (Δ TRICKS §4.6) |
+| E10 | **The digests change only in PR 3**, when the chances turn on. Every area's chance is 0 in PRs 1 and 2, so `PATH_DIGEST` and `ROAD_DIGEST` (`test_road_generator_determinism.gd:11–12`) hold there. TRICKS E21 says which of PRs 4–8 change them. | GUT |
 
 ## 2. Findings
 
@@ -56,7 +56,7 @@ By severity. Each says what is wrong, the evidence, and the fix.
     - **Crossroads and side road:** they add straight on, which is wrong while the up turn is offered.
     - **Decoy:** offers only straight on and the down turn.
   - **Evidence:** road_generator.gd:197–208: `turn_for`, `expected_exit` and the wrong exits.
-  - **Fix:** none here. A slide changes neither which turn leads up nor what the junctions offer. A player who goes by the screen isn't fooled, and the plan claims nothing for that player (§1). Of §10's tricks, only the mirage exit can fool them.
+  - **Fix:** none here. A slide changes neither which turn leads up nor what the junctions offer. A player who goes by the screen isn't fooled, and the plan claims nothing for that player (§1). Of the tricks, only the mirage can fool them (Δ TRICKS §5.3).
 - **X2. Who each slide fools.** A slide changes no junction, so it fools only a player whose rule reads bends. Which rules players use isn't known: E8's Fold4 check asks the owner whether a slide misleads.
 
   The examples are on an N road, where the next turn is left:
@@ -143,11 +143,11 @@ By severity. Each says what is wrong, the evidence, and the fix.
 
 ## 3. Decisions and open questions
 
-Each Q# has a default, which the plan follows unless the owner answers otherwise when merging `sl/plan`.
+Each Q# has a default, which the plan follows unless the owner answers otherwise when merging `sl/plan`. On 2026-11-28 the owner answered Q1 and Q9, and kept the other defaults.
 
 | Q# | Question | Default | Why |
 |---|---|---|---|
-| Q1 | Which trick should it be? The options are the slide, the warp (§5.12), real bends the player must steer, or one of §10's. | The slide | It fools bend readers with a road that the sim drives on. The warp fools the same players with no sim change, but it bends the car and the props with the road. Nobody can steer real bends at speed (X8). |
+| Q1 | Which trick should it be? The options are the slide, the warp (§5.12), real bends the player must steer, or one of §10's. | The slide. **Answered** 2026-11-28: the slide, the warp, the mirage and the lure car (TRICKS_PLAN.md) | It fools bend readers with a road that the sim drives on. The warp fools the same players with no sim change, but it bends the car and the props with the road. Nobody can steer real bends at speed (X8). |
 | Q2 | Should slides go to both sides, or forward only? | Both, half each | X3. Forward only would drop PR 2, with its veto and its screen rows (§5.7), but it would make the slide a hint. |
 | Q3 | How does the car get across: the carry, a self-steer, or the player? A self-steer means the sim swings the car's angle through the bends. | The carry | The player can't (X8). A self-steer swings the car up to 75° and back within 4 frames at 7 tiles/s, which reads as a twitch. The carry keeps the car's angle. |
 | Q4 | Should the car brake for a slide? | No | X7: it would cost 10–15 s a run against the 3.6 s that SP's E1 has to spare (E6). A slide isn't a turn (E3). |
@@ -155,11 +155,11 @@ Each Q# has a default, which the plan follows unless the owner answers otherwise
 | Q6 | Is `SLIDE_MARGIN_TILES` 2 or 1? | 2 | At 1, the carry ends 1.8 tiles before the junction, close to the 1.5-tile brake point, and the City's 4- and 5-tile straights would slide. The game's road would also need the veto (X4a). |
 | Q7 | Should the carry be marked: a tilt of the car's sprite, dust, or a tyre squeal? | None: the car keeps its frame | The slide should read as the road's bend. An effect would need M7's audio or new art. P3 decides whether the sideways move looks wrong without one. |
 | Q8 | Do SP's E1 limits stay, 300 s and 310 s? | Yes | E6. Slides save time (X7). |
-| Q9 | Should one of §10's tricks be pursued too? | Not now | Each would be a plan of its own. The mirage comes first if the owner wants players who go by the screen fooled too (X1). |
+| Q9 | Should one of §10's tricks be pursued too? | Not now. **Answered** 2026-11-28: the mirage and the lure car, in TRICKS_PLAN.md, and the signposts later (TRICKS §9) | Each would be a plan of its own. The mirage comes first if the owner wants players who go by the screen fooled too (X1). |
 
 ## 4. Work breakdown
 
-The stack: `sl/plan` (this plan, which the owner merges) ← `sl/1-slides` (PR 1) ← `sl/2-back` (PR 2) ← `sl/3-areas` (PR 3). `sl/prototype` branches from `sl/plan` and never gets a PR (planning.md §2). Each PR's commits end with the Copilot trailer (AGENTS.md §4).
+The stack: `sl/plan` (this plan and TRICKS_PLAN.md, which the owner merges) ← `sl/1-slides` (PR 1) ← `sl/2-back` (PR 2) ← `sl/3-areas` (PR 3) ← TRICKS_PLAN.md's PRs 4–8 (Δ TRICKS §4). `sl/prototype` branches from `sl/plan` and never gets a PR (planning.md §2). Each PR's commits end with the Copilot trailer (AGENTS.md §4).
 
 ### 4.1 The prototype (`sl/prototype`)
 
@@ -205,7 +205,7 @@ Every area's chance is still 0, so with no backward slide the buffer, the props 
 | road | `road/road_generator.gd` | <ul><li>The backward side and `_slide_fits()`, the veto (§5.7).</li><li>The header: lines 9–14 rewritten (Δ).</li></ul> |
 | road | `road/road_tile.gd` | `screen_row()` (§5.7) |
 | road | `road/road_buffer.gd` | <ul><li>Fills and frees by screen rows, from the highest row the car has reached: `start()` (line 25), `on_car_path_index()` (lines 31–37), `_generate_to()` (line 90) and `_free_before()` (line 101).</li><li>`on_car_path_index()` sets the car's row before it emits `tiles_generated`, as it sets `_car_index` today (§5.7.3).</li><li>New `car_row()`, `last_row()`, `rows_ahead()` and `lowest_row()`. `lookahead()` stays in tiles.</li><li>The doc comment, lines 3–6.</li></ul> |
-| world | `world/prop_scatter.gd` | <ul><li>`_rows` keyed by screen row (line 61), each `Row` with the anchor it was shown from.</li><li>`_show_rows()` (line 172) walks the path tiles, with the guard in rows.</li><li>`bind()` (line 102) and `_on_tiles_freed()` (line 164) use `lowest_row()`.</li><li>`anchor()` (line 184) returns the stored anchor.</li><li>The header, lines 3–8, and line 60.</li></ul> |
+| world | `world/prop_scatter.gd` | <ul><li>`_rows` keyed by screen row (line 61), each `Row` with the anchor it was shown from (PF's `Row.anchor`, Prerequisites).</li><li>`_show_rows()` (line 172) walks the path tiles, with the guard in rows.</li><li>`bind()` (line 102) and `_on_tiles_freed()` (line 164) set `_hide_below` from `lowest_row()`.</li><li>`anchor()` (line 184) returns the stored anchor.</li><li>The header, lines 3–8, and line 60.</li></ul> |
 | world | `world/prop_layout.gd` | `span()` counts rows (line 105), and the comments at lines 7, 41 and 95–99 |
 | world, config | `world/world_renderer.gd`, `config/tuning.gd` | The comments at world_renderer.gd:6–7, and tuning.gd:6–20 and 43–47 |
 | tests | `test_road_generator_slides.gd`; `test_car_sim_slide.gd`; `test_road_tile.gd`; `test_road_buffer.gd`; `test_prop_scatter.gd`; `test_prop_layout.gd`; `test_camera_rig.gd`; `test_road_generator_pattern.gd:79`; `test_area_def.gd`; `road_fixtures.gd` | §5.10, and in old tests:<ul><li>The buffer's tests at lines 29–57 count rows.</li><li>`test_prop_scatter.gd:113` counts rows, up to the highest car row.</li><li>In `test_prop_layout.gd`, `_road()` (line 77) and `_placed_again()` (line 688) key rows as PropScatter does, and the spread test (line 284) counts rows.</li><li>Line 79 accepts a slide's C2.</li><li>`slide_schedule()` gains `back_share`, and the fixtures gain `wide_schedule()`, with straights of 2–12 tiles.</li></ul> |
@@ -221,7 +221,7 @@ Steps:
 
 About +21 tests. The digests hold.
 
-### 4.4 PR 3: `sl/3-areas`, the chances and the docs
+### 4.4 PR 3: `sl/3-areas`, the chances (Δ TRICKS §4)
 
 | Area | Files | What |
 |---|---|---|
@@ -229,15 +229,14 @@ About +21 tests. The digests hold.
 | tests | `test_road_generator_determinism.gd:11–12` | The new digests. The commit says why (docs/ROADGEN.md §6.1). |
 | tests | Those on §4.1's list left to PR 3 | Each fixed as §4.1 says |
 | art | `tools/art/…`, `assets/…` | Corner fixes, if P3 found any |
-| docs | `plan.md` §3.2; `docs/SLIDE.md` (new, replacing this plan); `docs/ROADGEN.md`; `IMPLEMENTATION_PLAN.md`; `docs/README.md`; `AGENTS.md`; the code's citations | §5.11 (E9) |
 
-No new tests. 47 test scripts build roads from the real areas (`Fixtures.schedule()`, `endless()`, `schedule_home()` or the `.tres` files), so with the chances on they become the slides' widest check: `test_drive_to_the_end.gd` (E6), `test_props_in_view.gd` and `test_camera_rig.gd` (E7) among them. P1's times go into the PR body and docs/SLIDE.md. The gathered Fold4 list (§6.4) goes into the body, with a debug build, mentioning @pompomon (planning.md §5).
+No new tests. 47 test scripts build roads from the real areas (`Fixtures.schedule()`, `endless()`, `schedule_home()` or the `.tres` files), so with the chances on they become the slides' widest check: `test_drive_to_the_end.gd` (E6), `test_props_in_view.gd` and `test_camera_rig.gd` (E7) among them. P1's times go into the PR body. PR 8 writes the docs, with P1's times, and gathers the Fold4 list (§6.4, Δ TRICKS §4.6).
 
-### 4.5 Landing
+### 4.5 Landing (Δ TRICKS §4.7)
 
-1. The owner merges `sl/plan`, which approves the plan, with Q1–Q9 answered or left at their defaults.
-2. Agents land PR 1, then PR 2, each once its base is `main`, with `tools/agent/land_pr.sh <n>` (AGENTS.md §5 step 4).
-3. The owner lands PR 3, labelled `needs-owner`. It is the plan's last PR, after the device checks, and it changes `AGENTS.md` and `docs/README.md`.
+1. The owner merges `sl/plan`, which approves both plans, with their Q#s answered or left at their defaults.
+2. Agents land PR 1, then PR 2, then PR 3, each once its base is `main`, with `tools/agent/land_pr.sh <n>` (AGENTS.md §5 step 4). PR 3 is no longer the plan's last, and its docs move to PR 8.
+3. TRICKS §4.7 says who lands PRs 4–8.
 
 ### 4.6 Review fixes
 
@@ -638,14 +637,14 @@ func _generate_to(index: int, rows: int) -> Array[RoadTile]:
 
 #### 5.7.4 The props in rows
 
-`_rows` is keyed by screen row, and each `Row` stores the `anchor` it was shown from. Below the start, `_next_row` shows the rows of path tile 0's area, as it does today. Above it, `_next_index` walks the path tiles:
+`_rows` is keyed by screen row, and each `Row` keeps the `anchor` it was shown from, as PF's PR 3 made it. Below the start, `_next_row` shows the rows of path tile 0's area, as it does today. Above it, `_next_index` walks the path tiles:
 
 ```gdscript
 func _show_rows() -> void:
 	var top := mini(
 		_buffer.car_row() + Tuning.PROP_AHEAD, _buffer.last_row() - PropLayout.rows_needed()
 	)
-	_next_row = maxi(_next_row, _lowest_row)
+	_next_row = maxi(_next_row, _hide_below)
 	while _next_row < 0 and _next_row <= top:
 		_show_row(_next_row, null)
 		_next_row += 1
@@ -655,7 +654,7 @@ func _show_rows() -> void:
 		var k := tile.screen_row()
 		if k > top:
 			break
-		if k >= _lowest_row and not _rows.has(k):
+		if k >= _hide_below and not _rows.has(k):
 			_show_row(k, tile)
 		_next_index += 1
 ```
@@ -663,8 +662,8 @@ func _show_rows() -> void:
 The rest of PropScatter:
 - **`_show_row(k, tile)`** takes its area from `tile`, or `_first_area` below the start, and stores the anchor: `tile.cell`, or below the start the cell that `anchor()` computes today.
 - **`anchor(k)`** returns a shown row's stored anchor, or the computed cell below the start. Any other row is an error (`push_error()`, `Vector2i.ZERO`).
-- **Freeing.** `_on_tiles_freed()` hides the rows below `_buffer.lowest_row()`.
-- **`bind()`** sets `_lowest_row` to −`BUFFER_BEHIND` on a buffer at index 0, else to `lowest_row()`, and sets `_next_index` to `first_index()`.
+- **Freeing.** `_on_tiles_freed()` raises `_hide_below` to `_buffer.lowest_row()`, a screen row, and `_hide_rows()` hides the rows below it, `HIDE_ROWS_PER_FRAME` a frame, as PF's PR 3 made it (docs/PERF.md §5.3).
+- **`bind()`** sets `_lowest_row` to −`BUFFER_BEHIND` on a buffer at index 0, else to `lowest_row()`, and `_hide_below` with it, and sets `_next_index` to `first_index()`.
 - **`_fade()`** (line 271) looks rows up by screen position (`SeeThrough.rows()`, see_through.gd:26), which is now what `_rows` is keyed by (X4b). `rows()`'s comment (line 142) says screen rows.
 
 **The walk, the guard and `span()`:**
@@ -774,7 +773,7 @@ const SLIDE_HALF_SPAN := 0.2
 ### 5.11 Docs
 
 - **PRs 1 and 2** cite this plan in comments as `SLIDE_PLAN.md`, by its sections and IDs. PR 1 adds the generator header's paragraph (§5.2), and PR 2 rewrites it with the comments that X4d lists.
-- **PR 3** sums up the plan (planning.md §6):
+- **PR 8** sums up this plan with TRICKS_PLAN.md (Δ TRICKS §5.7; planning.md §6):
   - `docs/SLIDE.md`, at most about 15 KB, replaces `SLIDE_PLAN.md`. Its header points to `git show <sha>:SLIDE_PLAN.md`.
   - The citations outside `docs/` change from `SLIDE_PLAN.md` to `docs/SLIDE.md`, which has the same length.
   - `plan.md` §3.2 gains a sentence on slides.
@@ -782,17 +781,9 @@ const SLIDE_HALF_SPAN := 0.2
   - IP: the slide stream joins the list at §5.3 (line 232) and D8 (Δ), and §9's notes move to §4 M7.
   - `docs/README.md` gets the plan's row, and `AGENTS.md` its state line and X# (SLIDE) in the ID list.
 
-### 5.12 The warp, Q1's other answer
+### 5.12 The warp (Δ TRICKS §5.2)
 
-The warp bends the picture instead of the road.
-- **How it works:** a full-view `ColorRect` sits on a `CanvasLayer` above the world's veil and below the HUD. Its shader reads `hint_screen_texture`, as lamps.gdshader:8 does, and shifts each screen row's pixels sideways by a smooth bend and bend back. The band of rows lies on a straight placed as §5.2 places a slide, from a stream of its own, and moves with the camera.
-- **What it keeps:** the tiles, the sim, the buffer and the props all stay as they are. There is no PR 2 and no carry.
-- **What it costs:**
-  - It bends everything in its band: the props, the shadows, the lamps' glow, the legends, and the car as it passes. Tall sprites shear.
-  - While the car is in the band, the car and the road on screen are up to a tile from where the sim has them. That breaks the rule that the road on screen is the road the off-road test sees (greybox_atlas.gd:2–3). To keep that rule, the bend must ease to nothing before the car reaches it. The bend then straightens as the player comes near, which a player soon learns to see through.
-  - It adds a screen-texture pass every frame, to be measured on the Fold4 and the Web.
-
-It fools the same players as the slide (X2), at about §10's middle complexity. Q1 keeps the slide, because the slide keeps the road on screen and the sim's road the same.
+Q1's answer adds the warp. TRICKS §5.2 draws it in World, after all that World draws, in bands that never ease: the car and the road on screen move alike, so the car keeps on screen the place on the road that the simulation gives it, and greybox_atlas.gd:2–3's rule gains an exception (TRICKS X17, X21). That replaces the design that stood here: a `ColorRect` on a `CanvasLayer` over the view, whose bend had to ease to nothing before the car, to keep that rule.
 
 ## 6. Verification
 
@@ -855,7 +846,7 @@ Only the editor warns about shadowing, not CI (docs/agents/checks.md §1). The s
 
 - **CI** runs every check on each PR. PRs 1 and 2 change nothing in the game (E10), so their builds behave as `main`'s.
 - **The Web.** A slide adds no `Polygon2D`, no text and no shader: its corners are tile cells. PR 3 drives one run in Chrome and in Firefox through Rural and the Meadows (docs/agents/checks.md), since the Web build takes no `--area`.
-- **The Fold4**, for PR 3's gathered list (planning.md §5):
+- **The Fold4**, for PR 8's gathered list (Δ TRICKS §6.4; planning.md §5):
   1. Slides read as a bend and a bend back, folded and unfolded, by day and by night with the headlights (E8).
   2. Steering by touch through a slide: whether the carry fights the thumb (§8).
   3. The frame rate holds through slides.
@@ -939,12 +930,7 @@ From −1,023.5 the carry crosses 1,024, so the kept offset rounds once (§5.3).
 
 ## 7. Owner actions
 
-| When | Action | How |
-|---|---|---|
-| Before PR 1 | Answer Q1–Q9 or accept their defaults, and merge `sl/plan`'s PR, which approves the plan | Q1 and Q9 decide whether slides go ahead, or one of §10's tricks instead |
-| PR 3's device checks | §6.4's Fold4 list, on the build that PR 3's comment gives with the list (planning.md §5). In a debug build, the title's Start button picks the area that Play starts in (docs/ZONE_SELECT.md), so each area that slides can be checked | `rm -rf /tmp/roadgame-apk && gh run download <run-id> -R pompomon/roadgame -n "android-Android APK" -D /tmp/roadgame-apk && adb install -r /tmp/roadgame-apk/roadgame-debug.apk`, with the run id from that comment (docs/agents/checks.md §4) |
-| Once the device checks pass | Land PR 3, labelled `needs-owner` (§4.5) | Squash it, and remove the label |
-| After PR 3 | Tag the prototype, which this plan cites, and delete SL's branches, which GitHub doesn't delete on merge | `git fetch origin sl/prototype && git push origin FETCH_HEAD:refs/tags/archive/sl/prototype`, then `git push origin --delete sl/plan sl/prototype sl/1-slides sl/2-back sl/3-areas`, leaving out the branches that GitHub deleted. Retarget any PR still open on one of them first (stacks.md) |
+Δ TRICKS §7 replaces this section. It adds the warp's frame-rate check before PR 4, and moves PR 3's device checks, landing and clean-up to PR 8.
 
 ---
 
@@ -952,7 +938,7 @@ From −1,023.5 the carry crosses 1,024, so the kept offset rounds once (§5.3).
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Slides fool few players (X1, X2) | A player who goes by the screen, or counts the turns taken at junctions, is never fooled. To them, slides are scenery | E8's Fold4 check asks the owner whether slides mislead. §10's mirage is the only trick that beats X1 (Q9) |
+| Slides fool few players (X1, X2) | A player who goes by the screen, or counts the turns taken at junctions, is never fooled. To them, slides are scenery | E8's Fold4 check asks the owner whether slides mislead. The mirage is the only trick that beats X1 (Δ TRICKS §5.3) |
 | The carry reads as a slip | The car moves a tile sideways without turning. It may look as if the road moved under the car, or like a glitch | P3 at 2, 4 and 7 tiles/s, by day and night. h = 0.2 is the gentlest carry that §5.3's proof covers (X15). Q7's marks |
 | A player steers into the bend | A latched car is carried however it steers, and steering into the bend adds to the carry. A car that steers in early may not be carried at all (§5.3, X12). Either way, off the road it takes damage as on any straight (car_sim.gd:373–391) | §6.4 item 2 checks steering by touch. If players do steer into bends, take Q3's self-steer |
 | PR 2's rows regress the props | Props doubled, gaps in the view, or props popping in at the screen's edge | E10. Tests on fixtures that step back (§5.10), and P6 |
@@ -970,7 +956,7 @@ From −1,023.5 the carry crosses 1,024, so the kept offset rounds once (§5.3).
 - **M7's audio:** Q7's tyre squeal, if wanted, comes with M7's Web audio.
 - **The folded screen:** the cover screen shows fewer rows ahead. P3's folded frames show whether a slide reads there, and M7's orientation work should look again.
 - **Screen rows:** after PR 2, the buffer and the props count screen rows, not path tiles. A later feature whose path steps E or S starts from PR 2's rows and veto, not from the −x/−y invariant.
-- **§10's tricks** are each a plan of their own (Q9).
+- **§10's tricks:** TRICKS_PLAN.md plans the mirage and the lure car, with the warp. The signposts are left for later (TRICKS §9).
 
 ---
 
@@ -983,32 +969,20 @@ The user asked for three other tricks in case slides proved too complex. Slides 
   - *Low* fools few, even at first.
 - **Complexity:** the PRs, and the systems that they touch.
 
-Both ranks are judgements, not measurements. No player has met these tricks yet, so only a playtest can settle their chances.
+Both ranks are judgements, not measurements. No player has met these tricks yet, so only a playtest can settle their chances. On 2026-11-28 the owner chose the slide, the warp, the mirage and the lure car (Q1, Q9), and TRICKS_PLAN.md replaces §10.1's and §10.2's designs.
 
-### 10.1 The mirage exit
+### 10.1 The mirage exit (Δ TRICKS §5.3)
 
-- **What:** at some decoys, a shimmering turn appears where the decoy has none. It is the pattern's turn, the one that leads up the screen. So the decoy looks like a crossroads that offers the expected turn.
-  - It isn't road. A car that turns into it at the junction leaves the road near the junction (car_sim.gd:350–352).
-  - If the car then drives `offroad_limit_tiles` off the road, 2 by default, the run ends as a missed turn (car_sim.gd:387–389, junction_trigger.gd:105–111, ui/main.gd:310), or as a crash if its health runs out first (line 386). A car that comes back to a decoy that it has passed crashes off the road instead (lines 390–391), since only the trigger's next junction is near (line 349). JunctionTrigger needs no change.
-  - A player who sees the tell in time can steer back before the limit. Back onto the junction, that decides nothing. Onto the straight-on exit's tiles past it, it decides the decoy's correct exit (junction_trigger.gd:86–102).
+- **What:** at some decoys, a shimmering turn appears where the decoy has none. It is the pattern's turn, the one that leads up the screen. So the decoy looks like a crossroads that offers the expected turn. It isn't road: a car that takes it leaves the road (TRICKS §5.3.3).
 - **Who it fools:** every rule in X2's table, X1's too. The screen rule and the count both look for the up turn, and see one. Only a player who spots the tell isn't fooled.
-- **How:**
-  - **The generator:** a `mirage_chance` per area, the Desert's to begin with, and a stream of its own. A mirage is laid as `_place_dead_end()` lays a dead end (road_generator.gd:369–389, R5), but as tiles of a new `Type.MIRAGE` with no exits, and it leaves the junction's exits alone. So it stops before a taken cell, nothing else is laid on it, and the props keep off it.
-  - **The sim:** no change. `RoadGeometry` puts a tile with no exits off the road (road_geometry.gd:21–23).
-  - **The renderer:** the road layer skips mirage tiles, and a TileMapLayer of their own draws them, over the junction's true art, with a shimmer shader. The shimmer is the tell.
-  - **Tests:** the placement, each outcome above, and the props.
 - **Chance:** high. **Complexity:** high: 3 PRs, about as many systems as slides touch, and a shader that the Web and the Fold4 must run.
-- **Risk:** fairness. A mirage that can't be told from road makes the pattern useless at decoys, so the tell must be learnable. It breaks greybox_atlas.gd:2–3's rule on purpose, for its own layer only.
+- **Risk:** fairness. A mirage that can't be told from road makes the pattern useless at decoys, so the tell must be learnable.
 
-### 10.2 The lure car
+### 10.2 The lure car (Δ TRICKS §5.4)
 
-- **What:** a car appears ahead of the player's, half see-through, and drives the road a few tiles ahead. At some junctions it takes an exit: the right one, or a wrong one at a `lure_lie_share` of 0.5. After a wrong one, it fades into the dead end.
+- **What:** a car appears ahead of the player's, half see-through, and drives the road a few tiles ahead. At some junctions it takes an exit: the right one, or a wrong one at a `lure_lie_share` of 0.5.
 - **Who it fools:** players who follow it rather than count, which comes naturally at speed. It shows its choice just as the player decides. It fools no rule in X2's table.
-- **How:**
-  - **The logic:** a pure `RefCounted` that walks the buffer's centreline, as the autopilot aims (autopilot.gd:20, road_buffer.gd:79–87), keeping a few tiles ahead of the player's progress. Into a dead end it follows the junction's dead-end tiles.
-  - **The node:** a thin `Sprite2D` with the car's sheet (`tools/art/make_car.gd`), tinted through `self_modulate` (AGENTS.md §2, Web) and half see-through, like the Phantom Bus (disasters/legends/phantom_bus.gd:1–8).
-  - **Visual only:** no `CarSim` of its own, no collisions and no events, and nothing in the game reads it. Its choices come from a stream of its own.
-- **Chance:** medium. **Complexity:** medium: 2 PRs, the logic and its tests, then the art, the areas and the docs. The generator, the sim and the buffer don't change.
+- **Chance:** medium. **Complexity:** medium: 2 PRs.
 - **Risk:** a cue that lies half the time is soon ignored. A lower share builds trust before betraying it, which players may find unfair.
 
 ### 10.3 The lying signposts
@@ -1040,4 +1014,4 @@ Both ranks are judgements, not measurements. No player has met these tricks yet,
   3. slides;
   4. the mirage.
 
-If slides prove too complex, the lure car gives the most trick for its cost. The mirage is the one to build if the owner wants the screen's readers fooled too (Q9), and the signposts are a cheap first try.
+If slides prove too complex, the lure car gives the most trick for its cost. The mirage is the one to build if the owner wants the screen's readers fooled too (Q9), and the signposts are a cheap first try. The owner chose all but the signposts (Q1, Q9). In TRICKS_PLAN.md, the warp takes 1 PR, the mirage 2 and the lure car 1, and a fifth writes both plans' docs (TRICKS §4). Its warp doesn't straighten before the car (TRICKS X17).
