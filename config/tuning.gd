@@ -1,6 +1,26 @@
 class_name Tuning
 ## Global tuning constants (IMPLEMENTATION_PLAN.md D11). Per-area values live in areas/*.tres.
 
+## The counter's raw-frame window and early-frame boundary (docs/PERF.md §5.1).
+const FPS_WINDOW_SECONDS := 1.0
+const FPS_EARLY_MS := 12.5
+## Readings round away from the 60 fps reference; a long stall must still fit the counter.
+const FPS_REFERENCE := 60.0
+const FPS_MAX_P95_MS := 999
+## Native and Web pacing (docs/PERF.md §5.4).
+const MAX_FPS := 60
+const GATE_STEPS := 30
+const GATE_CALIBRATION := 8
+const GATE_PERCENTILE := 0.1
+const GATE_GAP_MS := 100.0
+const GATE_RANGE := 0.25
+const GATE_MARGIN := 1.05
+const GATE_HYSTERESIS := 1.02
+const GATE_SHORT_RATIO := 1.5
+const GATE_SHORT_MS := 1.5
+## Freed prop rows retired per rendered update (docs/PERF.md §5.3).
+const HIDE_ROWS_PER_FRAME := 2
+
 ## Half-width of the road capsules, in tiles (D4).
 const ROAD_HALF_WIDTH := 0.32
 ## Correct-path tiles kept generated ahead of the car's tile after start() and every refill.
@@ -69,6 +89,9 @@ const PROP_REST_SECONDS := 3.0
 const LAMP_COLOR := Color(1.0, 0.8, 0.45)
 const LAMP_ALPHA := 0.55
 const LAMP_POOL_SHARE := 0.4
+## The glow cull's viewport-pixel margin for transform snapping at fractional zooms
+## (docs/PERF.md §5.2, N19).
+const LAMP_CULL_MARGIN_PX := 2.0
 ## The car's headlights (docs/HEADLIGHTS.md §5.1–§5.3). From DUSK_HOUR, the light's dusk key, until
 ## the sun rises, while the car drives, they light the road in a cone from the car's lamps,
 ## HEADLIGHT_FRONT tiles before its centre: HEADLIGHT_HALF_WIDTH tiles either side of its axis
