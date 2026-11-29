@@ -1000,7 +1000,7 @@ Both ranks are judgements, not measurements. No player has met these tricks yet,
 | The mirage exit (§10.1) | Every rule, until the tell is learnt | High | High | 3 | No |
 | The lure car (§10.2) | Players who follow it | Medium | Medium | 2 | No |
 | Slides (this plan) | Bend readers (X2) | Low to medium | Medium to high | 3 | Yes: the carry |
-| The warp (§5.12) | Bend readers, until they see it straighten | Low to medium | Medium | 1–2 | No |
+| The warp (§5.12) | Bend readers, at most those that slides fool: it doesn't ease as the car nears (Δ TRICKS §1, X17) | Low to medium | Medium | 1–2 | No |
 | The lying signposts (§10.3) | Sign readers | Low | Low | 1 | No |
 
 - **By chance to trick:**
@@ -1014,4 +1014,4 @@ Both ranks are judgements, not measurements. No player has met these tricks yet,
   3. slides;
   4. the mirage.
 
-If slides prove too complex, the lure car gives the most trick for its cost. The mirage is the one to build if the owner wants the screen's readers fooled too (Q9), and the signposts are a cheap first try. The owner chose all but the signposts (Q1, Q9). In TRICKS_PLAN.md, the warp takes 1 PR, the mirage 2 and the lure car 1, and a fifth writes both plans' docs (TRICKS §4). Its warp doesn't straighten before the car (TRICKS X17).
+If slides prove too complex, the lure car gives the most trick for its cost. The mirage is the one to build if the owner wants the screen's readers fooled too (Q9), and the signposts are a cheap first try. The owner chose all but the signposts (Q1, Q9). In TRICKS_PLAN.md, the warp takes 1 PR, the mirage 2 and the lure car 1, and a fifth writes both plans' docs (TRICKS §4).
